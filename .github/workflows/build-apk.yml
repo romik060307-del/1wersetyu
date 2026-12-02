@@ -388,6 +388,84 @@ jobs:
           test -f "$MOD/src/main/jniLibs/arm64-v8a/libconcat_mobile.so"
           echo "Mesin Concat terpasang: $(du -sh "$MOD/src/main/jniLibs" | cut -f1)"
 
+      # Kunci tanda tangan TETAP untuk APK debug.
+      # Tiap build GitHub berjalan di mesin baru, dan Android Gradle Plugin membuat kunci debug BARU di mesin itu.
+      # Akibatnya setiap APK bertanda tangan berbeda, dan Android menolak memasangnya di atas Ymor yang sudah
+      # terpasang ("Aplikasi tidak terpasang" / "package conflicts with an existing package").
+      # Di sini satu kunci yang sama dipasang ke ~/.android/debug.keystore SEBELUM Gradle jalan, jadi semua
+      # build berikutnya bertanda tangan sama dan bisa saling menimpa (update) tanpa uninstall.
+      # Ini kunci debug (sandi "android"), bukan kunci rilis. Jangan dipakai untuk Play Store.
+      # Kalau langkah ini gagal, build tetap jalan seperti dulu (kunci acak per build).
+      - name: Install persistent debug signing key
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/ymor-debug.keystore"
+          EXPECTED="1E:C4:30:98:F7:95:26:23:99:2A:D4:56:D9:76:32:AD:2D:8F:ED:9C:AD:2D:C4:DD:79:03:2C:2D:D8:89:16:91"
+          base64 -d > "$KS" <<'KEYSTORE_B64' || true
+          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
+          AicQ
+          KEYSTORE_B64
+          GOT="$(keytool -list -keystore "$KS" -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^Certificate fingerprint (SHA-256): //p' || true)"
+          if [ "$GOT" != "$EXPECTED" ]; then
+            echo "::error title=Kunci tetap tidak valid::Kunci tanda tangan tetap tidak bisa dibaca atau sidik jarinya beda (terbaca: '$GOT'). Salin ulang SELURUH isi build-apk.yml tanpa mengubah baris base64. Build tetap lanjut dengan kunci acak."
+            exit 1
+          fi
+          for dir in "$HOME/.android" "${ANDROID_USER_HOME:-}"; do
+            [ -n "$dir" ] || continue
+            mkdir -p "$dir"
+            install -m 600 "$KS" "$dir/debug.keystore"
+            echo "Kunci tetap dipasang: $dir/debug.keystore"
+          done
+          echo "Sidik jari kunci (SHA-256): $EXPECTED"
+
       - name: Build Ymor APK
         shell: bash
         run: |
@@ -458,6 +536,54 @@ jobs:
             echo "- SHA-256: \`$(cut -d' ' -f1 "$GITHUB_WORKSPACE/dist/SHA256SUMS.txt")\`"
             echo "- Unduh artifact **Ymor-Android-APK** di bagian bawah halaman ini."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Info pemasangan (hanya diagnosa, tidak menggagalkan build): paket, minSdk, ABI, dan sidik jari tanda tangan APK.
+      # Sidik jari harus SAMA di setiap build; kalau beda, APK baru tidak bisa menimpa Ymor lama di HP.
+      - name: Show APK install info
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          APK="$GITHUB_WORKSPACE/dist/Ymor.apk"
+          EXPECTED="1ec43098f7952623992ad456d97632ad2d8fed9cad2dc4dd79032c2dd8891691"
+          BT=""
+          for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk; do
+            { [ -n "$root" ] && [ -d "$root/build-tools" ]; } || continue
+            BT="$(find "$root/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+            [ -n "$BT" ] && break
+          done
+          SHA=""
+          BADGE=""
+          if [ -n "$BT" ] && [ -x "$BT/apksigner" ]; then
+            SHA="$("$BT/apksigner" verify --print-certs "$APK" 2>&1 | sed -n 's/.*certificate SHA-256 digest: *//p' | head -n 1)"
+          fi
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            BADGE="$("$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E '^(package|sdkVersion|targetSdkVersion|native-code):' || true)"
+          fi
+          {
+            echo ""
+            echo "### Info pemasangan"
+            echo ""
+            if [ -n "$BADGE" ]; then
+              echo '```'
+              echo "$BADGE"
+              echo '```'
+            fi
+            if [ -z "$SHA" ]; then
+              echo "- Tanda tangan: tidak bisa dibaca (apksigner tidak ditemukan)."
+            else
+              echo "- Tanda tangan APK (SHA-256): \`$SHA\`"
+              if [ "$SHA" = "$EXPECTED" ]; then
+                echo "- OK: memakai kunci TETAP Ymor. APK ini bisa menimpa (update) Ymor hasil build tetap sebelumnya tanpa uninstall."
+                echo "- Kalau di HP masih ada Ymor dari build LAMA (sebelum kunci tetap dipasang), uninstall dulu satu kali."
+              else
+                echo "- PERHATIAN: BUKAN kunci tetap Ymor. APK ini hanya bisa dipasang kalau Ymor lama di HP di-uninstall dulu."
+              fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$SHA" ] && [ "$SHA" != "$EXPECTED" ]; then
+            echo "::warning title=Tanda tangan APK::APK tidak memakai kunci tetap Ymor (SHA-256 $SHA). Cek langkah Install persistent debug signing key."
+          fi
 
       - name: Upload Ymor APK
         uses: actions/upload-artifact@v7
